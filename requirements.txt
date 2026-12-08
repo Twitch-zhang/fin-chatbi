@@ -1,0 +1,9 @@
+fastapi>=0.115.0
+uvicorn>=0.30.0
+pydantic>=2.8.0
+pandas>=2.2.0
+numpy>=2.0.0
+openai>=1.50.0
+pytest>=8.0.0
+# Optional: enables native sqlglot AST parser (falls back to built-in AST guard if absent)
+sqlglot>=25.0.0

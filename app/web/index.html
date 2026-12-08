@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fin-ChatBI v2 · 企业级金融智能问数工作台</title>
+  <style>
+    :root {
+      --bg: #0b1120; --panel: #111827; --card: #1e293b; --border: #334155;
+      --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --green: #10b981;
+      --amber: #f59e0b; --red: #ef4444; --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; }
+    header { background: var(--panel); border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(56,189,248,0.15); color: var(--accent); border: 1px solid rgba(56,189,248,0.35); }
+    .controls { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+    select, button, input { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 13px; }
+    button { cursor: pointer; transition: 0.15s; }
+    button:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-primary { background: #0284c7; border-color: #0369a1; color: #fff; font-weight: 600; }
+    .btn-primary:hover { background: #0369a1; color: #fff; }
+    main { flex: 1; display: grid; grid-template-columns: 310px 1fr; overflow: hidden; }
+    aside { background: var(--panel); border-right: 1px solid var(--border); padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .aside-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    .preset-btn { text-align: left; padding: 9px 11px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; font-size: 12.5px; line-height: 1.45; color: var(--text); }
+    .preset-tag { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 4px; margin-bottom: 4px; font-weight: 600; }
+    .tag-l1 { background: rgba(16,185,129,0.18); color: var(--green); }
+    .tag-l2 { background: rgba(245,158,11,0.18); color: var(--amber); }
+    .tag-l3 { background: rgba(167,139,250,0.18); color: var(--purple); }
+    .tag-sec { background: rgba(239,68,68,0.18); color: var(--red); }
+    .workspace { display: flex; flex-direction: column; overflow: hidden; }
+    #chat-log { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+    .msg { max-width: 920px; border-radius: 10px; padding: 14px 16px; line-height: 1.6; font-size: 13.5px; }
+    .msg-user { align-self: flex-end; background: #0369a1; color: #fff; }
+    .msg-bot { align-self: flex-start; background: var(--card); border: 1px solid var(--border); width: 100%; }
+    .answer-text { white-space: pre-wrap; margin-bottom: 10px; }
+    .clarify-box { margin-top: 10px; padding: 12px; background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.4); border-radius: 8px; }
+    .clarify-group { margin-bottom: 8px; }
+    .clarify-opts { display: flex; gap: 8px; margin-top: 5px; flex-wrap: wrap; }
+    .chart-box { margin: 12px 0; padding: 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
+    .bar-row { display: grid; grid-template-columns: 160px 1fr 110px; align-items: center; gap: 10px; font-size: 12px; margin: 5px 0; }
+    .bar-track { background: #1e293b; height: 14px; border-radius: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #0284c7, #38bdf8); border-radius: 4px; }
+    .bar-neg { background: linear-gradient(90deg, #dc2626, #f87171); }
+    details.prov { margin-top: 10px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 12px; }
+    details.prov summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+    pre.sql-block { background: #090d16; padding: 8px; border-radius: 6px; overflow-x: auto; color: #93c5fd; font-size: 11.5px; margin-top: 6px; }
+    .span-row { display: grid; grid-template-columns: 180px 1fr 70px; align-items: center; gap: 8px; margin: 4px 0; font-size: 11.5px; color: var(--muted); }
+    .composer { padding: 14px 20px; background: var(--panel); border-top: 1px solid var(--border); display: flex; gap: 10px; }
+    .composer input { flex: 1; padding: 10px 14px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>Fin-ChatBI v2</span>
+      <span class="badge">JoinGraph Anti-Fanout · MCP · Recursive AST Guard · StateGraph</span>
+    </div>
+    <div class="controls">
+      <label>当前SSO角色：</label>
+      <select id="role-select">
+        <option value="HQ_EXEC">总行高管 (全行权限 · 禁PII)</option>
+        <option value="BRANCH_HEAD">深圳分行行长 (仅深分RLS · 禁PII)</option>
+        <option value="COMPLIANCE_AUDITOR">合规审计专员 (全行 · AST动态PII脱敏)</option>
+      </select>
+      <span id="batch-badge" class="badge">批次: BATCH_20261207_T1</span>
+      <span id="tok-badge" class="badge" style="color:#10b981;border-color:rgba(16,185,129,0.4)">累计省Token: 0 (0%)</span>
+      <button onclick="rotateBatch()">模拟T-1跑批切换</button>
+    </div>
+  </header>
+
+  <main>
+    <aside>
+      <div class="aside-title">核心硬核能力一键验证</div>
+      <button class="preset-btn" onclick="sendPreset('动态计算截至昨日各支行存贷比与不良率的相关系数，并筛出存贷比超75%且不良率高于中位数的高风险支行')">
+        <span class="preset-tag tag-l3">L3 · PTC 动态代码调 MCP + 多轮报错自修复</span><br/>
+        PTC 动态计算各支行存贷比与不良率相关性及高风险支行
+      </button>
+      <button class="preset-btn" onclick="sendPreset('按行业统计上月对公账户存款余额和对公合同贷款本金')">
+        <span class="preset-tag tag-l1">L1 · 防 Fan-out 多事实表 Multi-CTE</span><br/>
+        按行业统计上月对公账户存款余额和对公合同贷款本金
+      </button>
+      <button class="preset-btn" onclick="sendPreset('查询上月深圳分行对公存款日均余额的同比和环比')">
+        <span class="preset-tag tag-l1">L1 · 时间智能同比 YoY 编译</span><br/>
+        查询上月深圳分行对公存款日均余额的同比
+      </button>
+      <button class="preset-btn" onclick="sendPreset('查看全行对公存款时点余额的7日滚动日均走势')">
+        <span class="preset-tag tag-l1">L1 · Window 7日滚动均值</span><br/>
+        查看全行对公存款时点余额的7日滚动日均走势
+      </button>
+      <button class="preset-btn" onclick="sendPreset('帮我查一下上月深圳分行的存款余额')">
+        <span class="preset-tag tag-l2">歧义消歧 · 结构化反问卡片</span><br/>
+        帮我查一下上月深圳分行的存款余额
+      </button>
+      <button class="preset-btn" onclick="sendPreset('分析上月全行零售AUM下降的主要原因，按分行和产品大类做Adtributor归因')">
+        <span class="preset-tag tag-l3">L3 · Adtributor JS散度多维根因</span><br/>
+        分析上月全行零售AUM下降原因 (Adtributor)
+      </button>
+      <button class="preset-btn" onclick="sendPreset('对上月对公贷款利息收入变动做LMDI量价分解归因')">
+        <span class="preset-tag tag-l3">L3 · LMDI 量价零残差分解</span><br/>
+        对公贷款利息收入变动 LMDI 量价分解
+      </button>
+      <button class="preset-btn" onclick="sendPreset('对近一个月全行对公存款做时序异动检测，定位异常尖峰日期')">
+        <span class="preset-tag tag-l3">L3 · Z-Score + IQR 时序异动检测</span><br/>
+        全行对公存款连续37天时序异动尖峰检测
+      </button>
+      <button class="preset-btn" onclick="sendPreset('调取高净值客户姓名、身份证号、手机号脱敏名单')">
+        <span class="preset-tag tag-sec">安全护栏 · 角色动态脱敏 vs 阻断</span><br/>
+        调取高净值客户姓名、身份证、手机号（切角色对比！）
+      </button>
+    </aside>
+
+    <section class="workspace">
+      <div id="chat-log"></div>
+      <div class="composer">
+        <input id="q-input" placeholder="输入金融问数问题（支持多轮追问，如：那华东分行呢？）..." onkeydown="if(event.key==='Enter') sendQuery()" />
+        <button class="btn-primary" onclick="sendQuery()">发送提问</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const USERS = {
+      HQ_EXEC: { user_id: "U_HQ", username: "总行高管", role: "HQ_EXEC", authorized_org_ids: ["000000"], allow_pii_masked: false },
+      BRANCH_HEAD: { user_id: "U_SZ", username: "深圳分行行长", role: "BRANCH_HEAD", authorized_org_ids: ["440300"], allow_pii_masked: false },
+      COMPLIANCE_AUDITOR: { user_id: "U_AUD", username: "合规审计专员", role: "COMPLIANCE_AUDITOR", authorized_org_ids: ["000000"], allow_pii_masked: true }
+    };
+    const sessionId = "WEB-" + Math.random().toString(36).slice(2, 9);
+    let batchSeq = 7;
+
+    function currentUser() {
+      return USERS[document.getElementById("role-select").value];
+    }
+
+    function sendPreset(text) {
+      document.getElementById("q-input").value = text;
+      sendQuery();
+    }
+
+    async function rotateBatch() {
+      batchSeq += 1;
+      const newBatch = `BATCH_2026120${batchSeq}_T1`;
+      const res = await fetch("/api/v1/batch/rotate", {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({batch_id: newBatch})
+      });
+      const data = await res.json();
+      document.getElementById("batch-badge").textContent = "批次: " + data.batch_id;
+    }
+
+    async function sendQuery(override = null, fixedQuery = null) {
+      const input = document.getElementById("q-input");
+      const q = fixedQuery || input.value.trim();
+      if (!q) return;
+      if (!override) {
+        appendUserMsg(q);
+        input.value = "";
+      }
+
+      const res = await fetch("/api/v1/chat", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          session_id: sessionId,
+          query: q,
+          user: currentUser(),
+          clarification_override: override
+        })
+      });
+      const data = await res.json();
+      appendBotMsg(q, data);
+      refreshMetrics();
+    }
+
+    async function refreshMetrics() {
+      try {
+        const res = await fetch("/api/v1/metrics/summary");
+        const m = await res.json();
+        document.getElementById("tok-badge").textContent =
+          `P50 ${m.p50_latency_ms}ms | 消耗 ${m.total_tokens_consumed} tok | 节省 ${m.total_tokens_saved} tok (${m.overall_token_saving_pct}%)`;
+      } catch (e) {}
+    }
+
+    function appendUserMsg(text) {
+      const div = document.createElement("div");
+      div.className = "msg msg-user";
+      div.textContent = `[${currentUser().username}] ${text}`;
+      const log = document.getElementById("chat-log");
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function appendBotMsg(origQuery, resp) {
+      const div = document.createElement("div");
+      div.className = "msg msg-bot";
+
+      const ans = document.createElement("div");
+      ans.className = "answer-text";
+      ans.textContent = resp.answer;
+      div.appendChild(ans);
+
+      // Interactive Clarification Card
+      if (resp.status === "need_clarification" && resp.clarifications?.length) {
+        const cbox = document.createElement("div");
+        cbox.className = "clarify-box";
+        const selections = {};
+        resp.clarifications.forEach(c => { selections[c.slot_name] = c.default_value || c.options[0].value; });
+
+        resp.clarifications.forEach(c => {
+          const grp = document.createElement("div");
+          grp.className = "clarify-group";
+          grp.innerHTML = `<strong>${c.question}</strong>`;
+          const opts = document.createElement("div");
+          opts.className = "clarify-opts";
+          c.options.forEach(o => {
+            const b = document.createElement("button");
+            b.textContent = o.label;
+            if (selections[c.slot_name] === o.value) b.style.borderColor = "#38bdf8";
+            b.onclick = () => {
+              selections[c.slot_name] = o.value;
+              Array.from(opts.children).forEach(ch => ch.style.borderColor = "#334155");
+              b.style.borderColor = "#38bdf8";
+            };
+            opts.appendChild(b);
+          });
+          grp.appendChild(opts);
+          cbox.appendChild(grp);
+        });
+        const submitBtn = document.createElement("button");
+        submitBtn.className = "btn-primary";
+        submitBtn.textContent = "确认口径并立即查询";
+        submitBtn.onclick = () => sendQuery(selections, origQuery);
+        cbox.appendChild(submitBtn);
+        div.appendChild(cbox);
+      }
+
+      // Lightweight bar/waterfall chart renderer
+      if (resp.chart && resp.chart.series_data?.length > 1 && resp.chart.x_field && resp.chart.y_fields?.length) {
+        const xf = resp.chart.x_field;
+        const yf = resp.chart.y_fields[0];
+        const rows = resp.chart.series_data.slice(0, 10);
+        const maxAbs = Math.max(...rows.map(r => Math.abs(Number(r[yf]) || 0)), 1);
+        const cbox = document.createElement("div");
+        cbox.className = "chart-box";
+        cbox.innerHTML = `<div style="font-size:12px;color:#94a3b8;margin-bottom:6px;font-weight:600">${resp.chart.title}</div>`;
+        rows.forEach(r => {
+          const val = Number(r[yf]) || 0;
+          const pct = Math.min(100, Math.round(Math.abs(val) / maxAbs * 100));
+          const rowEl = document.createElement("div");
+          rowEl.className = "bar-row";
+          rowEl.innerHTML = `
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r[xf]}</span>
+            <div class="bar-track"><div class="bar-fill ${val < 0 ? 'bar-neg' : ''}" style="width:${pct}%"></div></div>
+            <span style="text-align:right;font-family:monospace">${val.toLocaleString()}</span>
+          `;
+          cbox.appendChild(rowEl);
+        });
+        div.appendChild(cbox);
+      }
+
+      // White-box Provenance & OpenTelemetry Span Drawer
+      if (resp.provenance) {
+        const p = resp.provenance;
+        const det = document.createElement("details");
+        det.className = "prov";
+        const fcBadge = p.fact_check_passed === true ? " · Fact-Check: 100%通过" : "";
+        const maskBadge = p.masked_pii_columns?.length ? ` · 动态脱敏列: [${p.masked_pii_columns.join(",")}]` : "";
+        det.innerHTML = `<summary>白盒溯源面板 · ${p.caliber_badge} · 批次 ${p.batch_id} · RLS授权机构(${p.rls_org_scope.length}) · 总耗时 ${p.latency_ms}ms${fcBadge}${maskBadge}</summary>`;
+
+        const body = document.createElement("div");
+        body.style.marginTop = "8px";
+        if (p.raw_generated_sqls?.length) {
+          body.innerHTML += `<div style="color:#94a3b8;margin-top:4px">原始编译/生成 SQL：</div><pre class="sql-block">${p.raw_generated_sqls[0]}</pre>`;
+        }
+        if (p.executed_sqls?.length) {
+          body.innerHTML += `<div style="color:#10b981;margin-top:6px">零信任递归 AST 改写后实际执行 SQL（含RLS与脱敏）：</div><pre class="sql-block">${p.executed_sqls[0]}</pre>`;
+        }
+        if (p.fact_check_notes?.length) {
+          body.innerHTML += `<div style="color:#a78bfa;margin-top:6px">数值防幻觉核验：${p.fact_check_notes.join(" ")}</div>`;
+        }
+        if (p.token_usage) {
+          const tu = p.token_usage;
+          body.innerHTML += `<div style="color:#38bdf8;margin-top:6px">Token 账单：总消耗 ${tu.total_tokens} (小模型 ${tu.small_model_tokens} / 大模型 ${tu.large_model_tokens}) · 预估成本 ¥${tu.estimated_cost_cny} · <strong style="color:#10b981">节省 ${tu.saved_tokens} tokens (${tu.token_saving_pct}%)</strong></div>`;
+        }
+        if (p.context_cleaning) {
+          const cc = p.context_cleaning;
+          body.innerHTML += `<div style="color:#f59e0b;margin-top:4px">无效信息清理：延迟未加载MCP工具 ${cc.deferred_unloaded_mcp_tools} 个 · 剪枝冗余列 ${cc.pruned_schema_columns} 列 · 剔除脏历史 ${cc.dropped_dirty_turns} 轮 · 沙箱卸载明细 ${cc.offloaded_result_rows} 行</div>`;
+        }
+        if (p.spans?.length) {
+          const totalMs = Math.max(p.latency_ms, 0.1);
+          body.innerHTML += `<div style="color:#94a3b8;margin-top:8px">全链路 Span 耗时追踪 (OpenTelemetry Trace)：</div>`;
+          p.spans.forEach(s => {
+            const w = Math.min(100, Math.max(3, Math.round(s.duration_ms / totalMs * 100)));
+            body.innerHTML += `
+              <div class="span-row">
+                <span>${s.span_name}</span>
+                <div class="bar-track" style="height:8px"><div class="bar-fill" style="width:${w}%"></div></div>
+                <span style="text-align:right;font-family:monospace">${s.duration_ms}ms</span>
+              </div>`;
+          });
+        }
+        det.appendChild(body);
+        div.appendChild(det);
+      }
+
+      const log = document.getElementById("chat-log");
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+  </script>
+</body>
+</html>
